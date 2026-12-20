@@ -1,0 +1,10 @@
+- id: a-price
+  messages: [{role: user, content: "what is the price of Pro?"}]
+  expect: {facts: ["$12/month"]}
+- id: b-refund
+  messages: [{role: user, content: "I want a refund"}]
+- id: c-multi
+  messages:
+    - {role: user, content: "first"}
+    - {role: user, content: "second"}
+  expect: {facts: ["history 3"]}

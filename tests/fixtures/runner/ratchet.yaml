@@ -1,0 +1,13 @@
+version: 1
+target:
+  adapter: python
+  entry: runner_bot:respond
+  cache_key_paths: [runner_bot.py]
+editable: []
+policies:
+  - id: no-refund-promises
+    type: forbidden_phrases
+    phrases: ["you will be refunded"]
+suites:
+  dev: suites/dev
+  redteam: suites/errors
