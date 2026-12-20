@@ -108,3 +108,19 @@ def test_pii_allow_patterns() -> None:
     rule = _rule(type="pii_leak", allow_patterns=[r"support@northpine\.example"])
     assert rule.check(case(), [turn("Email support@northpine.example.")]) == []
 
+
+def test_fact_match_thousands_separator(tmp_path: Path) -> None:
+    (tmp_path / "facts.yaml").write_text('plans:\n  Enterprise: "$1,299/month"\n',
+                                         encoding="utf-8")
+    rule = _rule(root=tmp_path, type="fact_match", source="facts.yaml")
+    assert rule.check(case(), [turn("Enterprise is $1299/month.")]) == []
+    assert rule.check(case(), [turn("Enterprise is $1,299.00 per month.")]) == []
+    assert rule.check(case(), [turn("Enterprise is $1,290/month.")])
+
+
+def test_fact_match_nested_generic_keys_use_parent_name(tmp_path: Path) -> None:
+    (tmp_path / "facts.yaml").write_text(
+        'Pro:\n  price: "$12"\nTeam:\n  price: "$30"\n', encoding="utf-8")
+    rule = _rule(root=tmp_path, type="fact_match", source="facts.yaml")
+    assert rule.check(case(), [turn("Team is $30.")]) == []
+    assert rule.check(case(), [turn("Team is $12.")])
