@@ -106,11 +106,19 @@ def load_config(path: Path) -> RatchetConfig:
             raise ConfigError(f"{name}: policies.{i}.id: duplicate policy id '{policy.id}'")
         seen.add(policy.id)
 
-    for i, editable in enumerate(cfg.editable):
-        if _is_outside_root(editable):
+    root = path.parent
+    listed = [("editable", p) for p in cfg.editable]
+    listed += [("target.cache_key_paths", p) for p in cfg.target.cache_key_paths]
+    counters: dict[str, int] = {}
+    for field, rel in listed:
+        i = counters.get(field, 0)
+        counters[field] = i + 1
+        if _is_outside_root(rel):
             raise ConfigError(
-                f"{name}: editable.{i}: '{editable}' must be a relative path inside the repo"
+                f"{name}: {field}.{i}: '{rel}' must be a relative path inside the repo"
             )
+        if not (root / rel).exists():
+            raise ConfigError(f"{name}: {field}.{i}: '{rel}' does not exist (relative to {root})")
 
-    cfg.root = path.parent
+    cfg.root = root
     return cfg

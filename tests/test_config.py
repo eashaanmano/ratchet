@@ -9,6 +9,10 @@ FIXTURES = Path(__file__).parent / "fixtures" / "config"
 
 
 def _write(tmp_path: Path, data: dict) -> Path:
+    (tmp_path / "bot").mkdir(exist_ok=True)
+    (tmp_path / "prompts").mkdir(exist_ok=True)
+    for name in ("system.md", "policy.md"):
+        (tmp_path / "prompts" / name).write_text("x\n", encoding="utf-8")
     path = tmp_path / "ratchet.yaml"
     path.write_text(yaml.safe_dump(data), encoding="utf-8")
     return path
@@ -87,3 +91,24 @@ def test_invalid_yaml_is_config_error(tmp_path: Path) -> None:
     path.write_text("version: [1\n", encoding="utf-8")
     with pytest.raises(ConfigError, match="ratchet.yaml"):
         load_config(path)
+
+
+def test_missing_editable_path_rejected(tmp_path: Path) -> None:
+    data = _base()
+    data["editable"] = ["prompts/sytem.md"]
+    with pytest.raises(ConfigError, match=r"editable\.0: 'prompts/sytem.md' does not exist"):
+        load_config(_write(tmp_path, data))
+
+
+def test_missing_cache_key_path_rejected(tmp_path: Path) -> None:
+    data = _base()
+    data["target"]["cache_key_paths"] = ["src/bot"]
+    with pytest.raises(ConfigError, match=r"target\.cache_key_paths\.0"):
+        load_config(_write(tmp_path, data))
+
+
+def test_cache_key_path_outside_root_rejected(tmp_path: Path) -> None:
+    data = _base()
+    data["target"]["cache_key_paths"] = ["../elsewhere"]
+    with pytest.raises(ConfigError, match=r"target\.cache_key_paths\.0"):
+        load_config(_write(tmp_path, data))
