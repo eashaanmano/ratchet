@@ -16,6 +16,7 @@ class AdapterError(Exception):
 class ToolCall(BaseModel):
     name: str
     arguments: dict[str, Any] = {}
+    id: str | None = None
 
 
 class ToolResult(BaseModel):

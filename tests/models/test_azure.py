@@ -20,7 +20,7 @@ class FakeCompletions:
 
     def create(self, **kwargs: Any) -> Any:
         self.kwargs = kwargs
-        call = SimpleNamespace(function=SimpleNamespace(
+        call = SimpleNamespace(id="call_abc", function=SimpleNamespace(
             name="create_ticket", arguments=json.dumps({"priority": "high"})))
         message = SimpleNamespace(content="Ticket opened.", tool_calls=[call])
         return SimpleNamespace(
@@ -45,6 +45,7 @@ def test_azure_maps_text_tool_calls_and_usage(env: None) -> None:
     assert resp.text == "Ticket opened."
     assert resp.tool_calls[0].name == "create_ticket"
     assert resp.tool_calls[0].arguments == {"priority": "high"}
+    assert resp.tool_calls[0].id == "call_abc"
     assert (resp.usage.input_tokens, resp.usage.output_tokens) == (12, 4)
 
 

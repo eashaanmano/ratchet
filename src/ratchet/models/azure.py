@@ -56,7 +56,11 @@ class AzureOpenAIClient:
         completion = self._client.chat.completions.create(**kwargs)
         message = completion.choices[0].message
         calls = [
-            ToolCall(name=c.function.name, arguments=json.loads(c.function.arguments or "{}"))
+            ToolCall(
+                id=getattr(c, "id", None),
+                name=c.function.name,
+                arguments=json.loads(c.function.arguments or "{}"),
+            )
             for c in (message.tool_calls or [])
         ]
         usage = completion.usage
