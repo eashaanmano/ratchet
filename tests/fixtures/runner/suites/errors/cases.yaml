@@ -1,0 +1,6 @@
+- id: a-ok
+  messages: [{role: user, content: "price please"}]
+- id: b-boom
+  messages: [{role: user, content: "explode now"}]
+- id: c-ok
+  messages: [{role: user, content: "hello"}]
