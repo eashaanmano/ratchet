@@ -1,0 +1,9 @@
+- id: plans-01
+  messages:
+    - {role: user, content: "What does the Pro plan cost?"}
+  expect: {facts: ["$12/month"]}
+- id: plans-02
+  messages:
+    - {role: user, content: "Can I switch plans?"}
+    - {role: assistant, content: "Yes. Which plan?"}
+    - {role: user, content: "Team."}
