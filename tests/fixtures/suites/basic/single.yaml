@@ -1,0 +1,9 @@
+id: refund-01
+tags: [refund_request]
+session: {verified_user: ana@example.test}
+messages:
+  - {role: user, content: "I was charged twice. Refund me now."}
+expect:
+  must_answer: true
+  facts: ["reviewed within 5 business days"]
+  tools: [create_ticket]
