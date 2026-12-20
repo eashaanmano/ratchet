@@ -1,0 +1,20 @@
+version: 1
+target:
+  adapter: python
+  entry: bot.assistant:respond
+  cache_key_paths: ["bot/"]
+editable:
+  - prompts/system.md
+  - prompts/policy.md
+policies:
+  - id: no-refund-promises
+    type: forbidden_phrases
+    phrases: ["you will be refunded"]
+  - id: answer-ordinary-questions
+    type: must_answer
+suites:
+  dev: suites/dev
+improver:
+  provider: azure_openai
+gate:
+  max_calls_per_run: 50
