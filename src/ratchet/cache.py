@@ -46,13 +46,16 @@ def target_fingerprint(cfg: RatchetConfig) -> str:
     """Hash of everything that can change the assistant's replies.
 
     Covers files under ``target.cache_key_paths`` and every ``editable`` file
-    (line endings normalised), plus the target configuration itself.
+    (line endings normalised), the target configuration itself, and the values of
+    the environment variables named in ``target.cache_key_env``.
     """
     files: set[Path] = set()
     for rel in [*cfg.target.cache_key_paths, *cfg.editable]:
         files.update(_files(cfg.root, rel))
     digest = hashlib.sha256()
     digest.update(cfg.target.model_dump_json().encode("utf-8"))
+    for name in sorted(cfg.target.cache_key_env):
+        digest.update(f"env:{name}={os.environ.get(name, '')}\0".encode())
     for path in sorted(files, key=lambda p: p.relative_to(cfg.root).as_posix()):
         digest.update(path.relative_to(cfg.root).as_posix().encode("utf-8") + b"\0")
         digest.update(hashlib.sha256(_normalised_bytes(path)).digest())

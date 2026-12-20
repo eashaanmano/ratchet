@@ -3,6 +3,9 @@ target:
   adapter: python
   entry: support_bot.assistant:respond
   cache_key_paths: [support_bot/, kb/, fixtures/, facts.yaml]
+  # Switching between offline and live (or changing the deployment) must not
+  # replay cached replies from the other mode.
+  cache_key_env: [RATCHET_LIVE, AZURE_OPENAI_DEPLOYMENT, AZURE_OPENAI_ENDPOINT]
 editable:
   - prompts/system.md
   - prompts/policy.md

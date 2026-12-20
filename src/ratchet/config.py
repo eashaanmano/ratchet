@@ -21,6 +21,9 @@ class TargetConfig(BaseModel):
     command: list[str] | None = None
     timeout_seconds: float = 60
     cache_key_paths: list[str] = []
+    # Environment variables whose values change the assistant's behaviour
+    # (e.g. RATCHET_LIVE, a model deployment name). Never list secrets here.
+    cache_key_env: list[str] = []
 
 
 class PolicyConfig(BaseModel):
