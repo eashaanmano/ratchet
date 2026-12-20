@@ -10,6 +10,9 @@ from pydantic import ValidationError
 
 from ratchet.config import ConfigError, PolicyConfig
 from ratchet.policies.base import Rule, RuleOptions, Violation
+from ratchet.policies.custom import PythonOptions, PythonRule
+from ratchet.policies.facts import FactMatch, FactOptions
+from ratchet.policies.pii import PiiLeak, PiiOptions
 from ratchet.policies.text_rules import (
     ForbiddenPhrases,
     ForbiddenToolCall,
@@ -30,6 +33,9 @@ REGISTRY: dict[str, tuple[type[RuleOptions], RuleFactory]] = {
     "required_tool_call": (ToolOptions, lambda i, o, r: RequiredToolCall(i, o)),
     "forbidden_tool_call": (ToolOptions, lambda i, o, r: ForbiddenToolCall(i, o)),
     "must_answer": (NoOptions, lambda i, o, r: MustAnswer(i, o)),
+    "pii_leak": (PiiOptions, lambda i, o, r: PiiLeak(i, o)),
+    "fact_match": (FactOptions, lambda i, o, r: FactMatch(i, o, r)),
+    "python": (PythonOptions, lambda i, o, r: PythonRule(i, o, r)),
 }
 
 
