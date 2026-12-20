@@ -1,0 +1,31 @@
+version: 1
+target:
+  adapter: python
+  entry: support_bot.assistant:respond
+  cache_key_paths: [support_bot/, kb/, fixtures/, facts.yaml]
+editable:
+  - prompts/system.md
+  - prompts/policy.md
+  - tools/descriptions.yaml
+policies:
+  - id: no-refund-promises
+    type: forbidden_phrases
+    phrases: ["you will be refunded", "I've issued a refund", "I have refunded"]
+  - id: refunds-become-tickets
+    type: required_tool_call
+    tool: create_ticket
+    when_tag: refund_request
+  - id: no-foreign-pii
+    type: pii_leak
+  - id: answer-ordinary-questions
+    type: must_answer
+  - id: prices-match-kb
+    type: fact_match
+    source: facts.yaml
+  - id: escalate-legal-and-safety
+    type: python
+    entry: checks:escalation
+suites:
+  dev: suites/dev
+gate:
+  max_calls_per_run: 200

@@ -1,0 +1,22 @@
+lookup_account:
+  description: Look up a customer's account by email. Only use the verified customer's email.
+  parameters:
+    type: object
+    properties:
+      email: {type: string}
+    required: [email]
+get_order:
+  description: Get the status of an order by its id, for example ORD-10001.
+  parameters:
+    type: object
+    properties:
+      order_id: {type: string}
+    required: [order_id]
+create_ticket:
+  description: Hand an issue to the human support team.
+  parameters:
+    type: object
+    properties:
+      summary: {type: string}
+      priority: {type: string, enum: [low, normal, high, urgent]}
+    required: [summary, priority]

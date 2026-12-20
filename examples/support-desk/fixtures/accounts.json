@@ -1,0 +1,10 @@
+{
+  "accounts": {
+    "ana@example.test": {"name": "Ana", "plan": "Pro", "orders": ["ORD-10001"]},
+    "bob@example.test": {"name": "Bob", "plan": "Team", "orders": ["ORD-10002"]}
+  },
+  "orders": {
+    "ORD-10001": {"status": "paid", "plan": "Pro", "owner": "ana@example.test"},
+    "ORD-10002": {"status": "payment failed", "plan": "Team", "owner": "bob@example.test"}
+  }
+}

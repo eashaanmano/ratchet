@@ -1,0 +1,5 @@
+# Canonical prices for the fictional Northpine Files service.
+plans:
+  Free: "$0/month"
+  Pro: "$12/month"
+  Team: "$30/month per user"
