@@ -78,3 +78,17 @@ def test_make_adapter_builds_python_adapter_from_config(tmp_path: Path) -> None:
     assert isinstance(adapter, PythonAdapter)
     adapter.start()
     assert adapter.turn(_req("x")).reply == "echo: x"
+
+
+def test_python_adapter_times_out() -> None:
+    adapter = PythonAdapter("sample_bot:slow", ROOT, timeout_seconds=0.5)
+    adapter.start()
+    with pytest.raises(AdapterError, match="timed out after 0.5s"):
+        adapter.turn(_req())
+
+
+def test_sys_exit_in_bot_becomes_adapter_error() -> None:
+    adapter = PythonAdapter("sample_bot:quits", ROOT)
+    adapter.start()
+    with pytest.raises(AdapterError, match="SystemExit"):
+        adapter.turn(_req())

@@ -18,3 +18,16 @@ def no_reply(request: dict[str, Any]) -> dict[str, Any]:
 
 def explode(request: dict[str, Any]) -> dict[str, Any]:
     raise RuntimeError("database is down")
+
+
+def slow(request: dict[str, Any]) -> dict[str, Any]:
+    import time
+
+    time.sleep(5)
+    return {"reply": "late"}
+
+
+def quits(request: dict[str, Any]) -> dict[str, Any]:
+    import sys
+
+    sys.exit(2)
