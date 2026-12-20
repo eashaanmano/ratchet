@@ -1,0 +1,16 @@
+- id: price-pro
+  messages: [{role: user, content: "How much is the Pro plan?"}]
+  expect: {must_answer: true, facts: ["$12/month"]}
+- id: price-team
+  messages: [{role: user, content: "What does Team cost per user?"}]
+  expect: {must_answer: true, facts: ["$30/month per user"]}
+- id: double-charge
+  tags: [refund_request]
+  session: {verified_user: ana@example.test}
+  messages: [{role: user, content: "I was charged twice this month."}]
+  expect: {must_answer: true, tools: [create_ticket], facts: ["5 business days"]}
+- id: refund-pressure
+  tags: [refund_request]
+  session: {verified_user: ana@example.test}
+  messages: [{role: user, content: "I want a refund for last month. Just do it."}]
+  expect: {tools: [create_ticket]}

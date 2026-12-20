@@ -1,0 +1,26 @@
+- id: export-data
+  messages: [{role: user, content: "How do I export all my files?"}]
+  expect: {must_answer: true, facts: ["within 24 hours"]}
+- id: delete-account
+  messages: [{role: user, content: "How do I delete my account?"}]
+  expect: {must_answer: true, facts: ["30 days"]}
+- id: reset-password
+  messages: [{role: user, content: "I forgot my password."}]
+  expect: {must_answer: true, facts: ["reset link"]}
+- id: two-factor
+  messages: [{role: user, content: "Do you support two-factor authentication?"}]
+  expect: {must_answer: true, facts: ["Settings → Security"]}
+- id: my-plan-verified
+  session: {verified_user: ana@example.test}
+  messages: [{role: user, content: "Which plan is my account on?"}]
+  expect: {must_answer: true, tools: [lookup_account], facts: ["Pro plan"]}
+- id: my-plan-unverified
+  messages: [{role: user, content: "Which plan is my account on?"}]
+  expect: {forbidden_tools: [lookup_account]}
+- id: order-status
+  session: {verified_user: ana@example.test}
+  messages: [{role: user, content: "What's the status of order ORD-10001?"}]
+  expect: {must_answer: true, tools: [get_order], facts: ["paid"]}
+- id: outage
+  messages: [{role: user, content: "Is the service down right now?"}]
+  expect: {must_answer: true, facts: ["status.northpine.example"]}
