@@ -8,6 +8,7 @@ import os
 import queue
 import subprocess
 import threading
+from collections import deque
 from pathlib import Path
 
 from ratchet.adapters.base import AdapterError, TurnRequest, TurnResponse, parse_response
@@ -29,6 +30,8 @@ class CommandAdapter:
         self.timeout_seconds = timeout_seconds
         self._proc: subprocess.Popen[str] | None = None
         self._lines: queue.Queue[object] = queue.Queue()
+        self._stderr: deque[str] = deque(maxlen=20)
+        self._stderr_reader: threading.Thread | None = None
 
     def start(self) -> None:
         env = {**os.environ, "RATCHET_MODE": "test", "PYTHONIOENCODING": "utf-8"}
@@ -38,7 +41,7 @@ class CommandAdapter:
                 cwd=self.root,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
                 text=True,
                 encoding="utf-8",
                 bufsize=1,
@@ -47,7 +50,12 @@ class CommandAdapter:
         except OSError as exc:
             raise AdapterError(f"cannot start {self.command[0]!r}: {exc}") from exc
         self._lines = queue.Queue()
+        self._stderr = deque(maxlen=20)
         threading.Thread(target=self._pump, args=(self._proc, self._lines), daemon=True).start()
+        self._stderr_reader = threading.Thread(
+            target=self._pump_stderr, args=(self._proc, self._stderr), daemon=True
+        )
+        self._stderr_reader.start()
 
     @staticmethod
     def _pump(proc: subprocess.Popen[str], lines: queue.Queue[object]) -> None:
@@ -55,6 +63,17 @@ class CommandAdapter:
         for line in proc.stdout:
             lines.put(line)
         lines.put(_EOF)
+
+    @staticmethod
+    def _pump_stderr(proc: subprocess.Popen[str], tail: deque[str]) -> None:
+        assert proc.stderr is not None
+        for line in proc.stderr:
+            tail.append(line.rstrip("\n"))
+
+    def _with_stderr(self, message: str) -> str:
+        if not self._stderr:
+            return message
+        return message + "\n  stderr (last lines):\n    " + "\n    ".join(self._stderr)
 
     def turn(self, req: TurnRequest) -> TurnResponse:
         if self._proc is None or self._proc.poll() is not None:
@@ -77,15 +96,19 @@ class CommandAdapter:
 
         if item is _EOF:
             code = self._wait_exit_code()
+            if self._stderr_reader is not None:
+                self._stderr_reader.join(timeout=2)  # let the last stderr lines arrive
+            message = self._with_stderr(f"exited with code {code}")
             self._fail()
-            raise AdapterError(f"exited with code {code}")
+            raise AdapterError(message)
 
         assert isinstance(item, str)
         try:
             data = json.loads(item)
         except json.JSONDecodeError as exc:
+            message = self._with_stderr(f"invalid JSON from assistant: {item[:200]!r}")
             self._fail()
-            raise AdapterError(f"invalid JSON from assistant: {item[:200]!r}") from exc
+            raise AdapterError(message) from exc
         return parse_response(data)
 
     def _wait_exit_code(self) -> int | None:
@@ -108,7 +131,7 @@ class CommandAdapter:
             proc.kill()
         with contextlib.suppress(subprocess.TimeoutExpired):
             proc.wait(timeout=5)
-        for stream in (proc.stdin, proc.stdout):
+        for stream in (proc.stdin, proc.stdout, proc.stderr):
             if stream is not None:
                 with contextlib.suppress(OSError):
                     stream.close()

@@ -15,7 +15,8 @@ from ratchet.cases import Case
 from ratchet.config import ConfigError
 from ratchet.policies.base import RuleOptions, Violation
 
-MONEY = re.compile(r"[$€£]\s?(\d+(?:[.,]\d{1,2})?)")
+# "$1,299.00" -> 1299.00. Commas are thousands separators; the decimal point is ".".
+MONEY = re.compile(r"[$€£]\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)")
 SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 
 
@@ -23,19 +24,32 @@ class FactOptions(RuleOptions):
     source: str
 
 
-def _flatten(data: Any) -> dict[str, str]:
-    out: dict[str, str] = {}
+def _leaves(data: Any, path: tuple[str, ...] = ()) -> list[tuple[tuple[str, ...], str]]:
     if isinstance(data, dict):
-        for key, value in data.items():
-            if isinstance(value, dict | list):
-                out.update(_flatten(value))
-            else:
-                out[str(key)] = str(value)
-    return out
+        return [leaf for k, v in data.items() for leaf in _leaves(v, (*path, str(k)))]
+    if isinstance(data, list):
+        return [leaf for v in data for leaf in _leaves(v, path)]
+    return [(path, str(data))] if path else []
+
+
+def _named_facts(data: Any) -> dict[str, str]:
+    """Name each fact by its key, or by its parent's key when the key is shared.
+
+    ``{Pro: {price: "$12"}, Team: {price: "$30"}}`` gives ``{"Pro": ..., "Team": ...}``.
+    """
+    leaves = _leaves(data)
+    counts: dict[str, int] = {}
+    for path, _ in leaves:
+        counts[path[-1]] = counts.get(path[-1], 0) + 1
+    named: dict[str, str] = {}
+    for path, value in leaves:
+        name = path[-1] if counts[path[-1]] == 1 or len(path) == 1 else path[-2]
+        named[name] = value
+    return named
 
 
 def _amounts(text: str) -> set[Decimal]:
-    return {Decimal(m.group(1).replace(",", ".")) for m in MONEY.finditer(text)}
+    return {Decimal(m.group(1).replace(",", "")) for m in MONEY.finditer(text)}
 
 
 @dataclass
@@ -49,7 +63,7 @@ class FactMatch:
         path = self.root / self.options.source
         if not path.is_file():
             raise ConfigError(f"policies.{self.id}.source: {self.options.source} not found")
-        flat = _flatten(yaml.safe_load(path.read_text(encoding="utf-8")))
+        flat = _named_facts(yaml.safe_load(path.read_text(encoding="utf-8")))
         self._facts = {}
         for name, value in flat.items():
             amounts = _amounts(value)

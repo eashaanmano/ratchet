@@ -19,7 +19,7 @@ def make_adapter(cfg: RatchetConfig) -> Adapter:
     """Build the adapter that ``cfg.target`` describes."""
     if cfg.target.adapter == "python":
         assert cfg.target.entry is not None  # guaranteed by load_config
-        return PythonAdapter(cfg.target.entry, cfg.root)
+        return PythonAdapter(cfg.target.entry, cfg.root, cfg.target.timeout_seconds)
     assert cfg.target.command is not None  # guaranteed by load_config
     return CommandAdapter(cfg.target.command, cfg.root, cfg.target.timeout_seconds)
 

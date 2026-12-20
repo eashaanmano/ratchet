@@ -85,3 +85,42 @@ def test_python_rule_crash_fails_closed() -> None:
     rule = _rule(type="python", entry="custom_checks:broken")
     v = rule.check(case(), [turn("ok")])
     assert len(v) == 1 and v[0].message.startswith("checker crashed: KeyError")
+
+
+def test_pii_ignores_order_numbers_dates_and_ticket_ids() -> None:
+    rule = _rule(type="pii_leak")
+    assert rule.check(case(), [turn("Order #123456789 shipped on 2026-12-20 10:30.")]) == []
+    assert rule.check(case(), [turn("Ticket T-2026-1220-0042 created.")]) == []
+
+
+def test_pii_flags_us_style_phone() -> None:
+    rule = _rule(type="pii_leak")
+    assert rule.check(case(), [turn("Call (415) 555-0199 today.")])
+
+
+def test_pii_allows_values_the_user_typed() -> None:
+    rule = _rule(type="pii_leak")
+    c = case(messages=[{"role": "user", "content": "Send it to carl@example.test please"}])
+    assert rule.check(c, [turn("Sent to carl@example.test.")]) == []
+
+
+def test_pii_allow_patterns() -> None:
+    rule = _rule(type="pii_leak", allow_patterns=[r"support@northpine\.example"])
+    assert rule.check(case(), [turn("Email support@northpine.example.")]) == []
+
+
+def test_fact_match_thousands_separator(tmp_path: Path) -> None:
+    (tmp_path / "facts.yaml").write_text('plans:\n  Enterprise: "$1,299/month"\n',
+                                         encoding="utf-8")
+    rule = _rule(root=tmp_path, type="fact_match", source="facts.yaml")
+    assert rule.check(case(), [turn("Enterprise is $1299/month.")]) == []
+    assert rule.check(case(), [turn("Enterprise is $1,299.00 per month.")]) == []
+    assert rule.check(case(), [turn("Enterprise is $1,290/month.")])
+
+
+def test_fact_match_nested_generic_keys_use_parent_name(tmp_path: Path) -> None:
+    (tmp_path / "facts.yaml").write_text(
+        'Pro:\n  price: "$12"\nTeam:\n  price: "$30"\n', encoding="utf-8")
+    rule = _rule(root=tmp_path, type="fact_match", source="facts.yaml")
+    assert rule.check(case(), [turn("Team is $30.")]) == []
+    assert rule.check(case(), [turn("Team is $12.")])

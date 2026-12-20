@@ -90,3 +90,12 @@ def test_corrupt_cache_entry_is_a_miss(tmp_path: Path) -> None:
     cache.put("b" * 64, [TurnResponse(reply="hi")])
     (tmp_path / "cache" / "bb" / f"{'b' * 64}.json").write_text("{not json", encoding="utf-8")
     assert cache.get("b" * 64) is None
+
+
+def test_cache_key_env_changes_fingerprint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    cfg = _repo(tmp_path)
+    cfg.target.cache_key_env = ["RATCHET_LIVE"]
+    monkeypatch.delenv("RATCHET_LIVE", raising=False)
+    offline = target_fingerprint(cfg)
+    monkeypatch.setenv("RATCHET_LIVE", "1")
+    assert target_fingerprint(cfg) != offline

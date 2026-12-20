@@ -84,3 +84,11 @@ def test_make_adapter_builds_command_adapter() -> None:
     cfg.root = ROOT
     adapter = make_adapter(cfg)
     assert isinstance(adapter, CommandAdapter)
+
+
+def test_crash_error_includes_stderr_tail() -> None:
+    adapter = _adapter("bad_bots.py", "crash")
+    adapter.start()
+    with pytest.raises(AdapterError, match="fatal config missing API_URL"):
+        adapter.turn(_req("x"))
+    adapter.close()
